@@ -1,3 +1,4 @@
+import fs from "fs";
 import path from "path";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
@@ -8,11 +9,24 @@ import checker from "vite-plugin-checker";
 import { createHtmlPlugin } from "vite-plugin-html";
 import Sitemap from "vite-plugin-sitemap";
 import { woff2BrowserPlugin } from "../scripts/woff2/woff2-vite-plugins";
-
 import { APP_ROUTES } from "./app_routes";
 import { MERMAID_CHUNKS_LIST_NAME } from "./data/cacheMermaidChunks";
 
 import type { Plugin, Rollup } from "vite";
+
+// fork: preload the latin + vietnamese Excalifont chunks (first two imports
+// in the generated index.ts, see scripts/dfvn-font/build.py)
+const excalifontPreloads = [
+  ...fs
+    .readFileSync(
+      path.resolve(
+        __dirname,
+        "../packages/excalidraw/fonts/Excalifont/index.ts",
+      ),
+      "utf8",
+    )
+    .matchAll(/import _[01] from "\.\/(.+\.woff2)";/g),
+].map(([, file]) => `fonts/Excalifont/${file}`);
 
 /**
  * Collects into `lazyChunkFileNames` the chunks reachable only via a dynamic
@@ -139,12 +153,16 @@ const lazyChunksPlugin = (
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
+  // public path the app is served from, e.g. "/excalidraw/" on GitHub Pages
+  const base = envVars.VITE_APP_BASE_PATH || "/";
+  const basePrefix = base.replace(/\/$/, "");
   // mermaid (+ its many deps & per-diagram chunks) is lazy-loaded and large,
   // so we don't precache it (the app caches it once the TTD dialog is opened,
   // see `cacheMermaidChunks`). Populated at build time by `lazyChunksPlugin`.
   const mermaidChunkFileNames = new Set<string>();
   // https://vitejs.dev/config/
   return {
+    base,
     css: {
       preprocessorOptions: {
         scss: {
@@ -216,14 +234,14 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       Sitemap({
-        hostname: "https://excalidraw.com",
+        hostname: envVars.VITE_APP_SITE_URL || "https://excalidraw.com",
         outDir: "build",
         exclude: ["/404"],
         changefreq: "monthly",
         // its static in public folder
         generateRobotsTxt: false,
       }),
-      woff2BrowserPlugin(),
+      woff2BrowserPlugin({ preloadFonts: excalifontPreloads }),
       lazyChunksPlugin(
         /[\\/]node_modules[\\/]@excalidraw[\\/]mermaid-to-excalidraw[\\/]/,
         mermaidChunkFileNames,
@@ -256,11 +274,13 @@ export default defineConfig(({ mode }) => {
           // network, so that unknown paths get the server's 404.
           // To add a path, add it to APP_ROUTES.
           navigateFallbackAllowlist: [
-            /^\/(\?|$)/,
+            new RegExp(`^${basePrefix}/(\\?|$)`),
             ...Object.values(APP_ROUTES).map(
-              (route) => new RegExp(`^${route}(\\?|$)`),
+              (route) => new RegExp(`^${basePrefix}${route}(\\?|$)`),
             ),
           ],
+          // static pages (e.g. privacy.html) must not be served the app shell
+          navigateFallbackDenylist: [/\.html$/],
           // don't precache fonts, locales and separate chunks
           globIgnores: [
             "404.html",
@@ -402,14 +422,15 @@ export default defineConfig(({ mode }) => {
               type: "image/png",
             },
           ],
-          start_url: "/",
+          start_url: base,
+          scope: base,
           id: "excalidraw",
           display: "standalone",
           theme_color: "#121212",
           background_color: "#ffffff",
           file_handlers: [
             {
-              action: "/",
+              action: base,
               accept: {
                 "application/vnd.excalidraw+json": [".excalidraw"],
               },
@@ -417,32 +438,32 @@ export default defineConfig(({ mode }) => {
           ],
           screenshots: [
             {
-              src: "/screenshots/virtual-whiteboard.png",
+              src: "screenshots/virtual-whiteboard.png",
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/wireframe.png",
+              src: "screenshots/wireframe.png",
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/illustration.png",
+              src: "screenshots/illustration.png",
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/shapes.png",
+              src: "screenshots/shapes.png",
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/collaboration.png",
+              src: "screenshots/collaboration.png",
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/export.png",
+              src: "screenshots/export.png",
               type: "image/png",
               sizes: "462x945",
             },
