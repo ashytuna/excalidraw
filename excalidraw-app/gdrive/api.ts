@@ -2,7 +2,7 @@
  * Thin Drive v3 REST wrapper, scoped to the (hidden) appDataFolder.
  */
 
-import { getAccessToken, invalidateAccessToken } from "./auth";
+import { ensureAccessToken, invalidateAccessToken } from "./auth";
 
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
@@ -30,17 +30,28 @@ export class DriveRequestError extends Error {
 }
 
 const request = async (url: string, init: RequestInit = {}) => {
-  const token = getAccessToken();
+  let token = await ensureAccessToken();
   if (!token) {
     throw new DriveNeedsAuthError();
   }
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
   });
   if (response.status === 401) {
     invalidateAccessToken();
-    throw new DriveNeedsAuthError();
+    token = await ensureAccessToken();
+    if (!token) {
+      throw new DriveNeedsAuthError();
+    }
+    response = await fetch(url, {
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401) {
+      invalidateAccessToken();
+      throw new DriveNeedsAuthError();
+    }
   }
   if (!response.ok) {
     let message = response.statusText;

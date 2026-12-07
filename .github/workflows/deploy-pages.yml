@@ -33,6 +33,7 @@ jobs:
         env:
           VITE_APP_GIT_SHA: ${{ github.sha }}
           VITE_APP_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          VITE_APP_GDRIVE_AUTH_URL: ${{ vars.GDRIVE_AUTH_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: excalidraw-app/build

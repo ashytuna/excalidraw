@@ -1,0 +1,6 @@
+name = "excalidraw-gdrive-auth"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://ashytuna.github.io,http://localhost:3001"

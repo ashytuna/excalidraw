@@ -45,6 +45,8 @@ interface ImportMetaEnv {
   VITE_APP_DISABLE_COLLAB: string;
   // OAuth client id for Google Drive sync (empty = feature hidden)
   VITE_APP_GOOGLE_CLIENT_ID: string;
+  // Optional Cloudflare Worker URL for OAuth code exchange + silent refresh
+  VITE_APP_GDRIVE_AUTH_URL: string;
 
   MODE: string;
 

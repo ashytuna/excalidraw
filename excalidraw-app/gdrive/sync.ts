@@ -46,7 +46,7 @@ import {
   uploadFile,
 } from "./api";
 import {
-  getAccessToken,
+  hasStoredAuth,
   isDriveSyncAvailable,
   requestAccessToken,
   revokeAccess,
@@ -335,7 +335,7 @@ class DriveSyncManager {
     if (status.type === "conflict" && !opts.force) {
       return Promise.resolve();
     }
-    if (!getAccessToken()) {
+    if (!hasStoredAuth()) {
       setStatus({ type: "needs-auth" });
       return Promise.resolve();
     }
